@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, maximum-scale=2.0">
+    <title>调配计算工具集</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { height: 100%; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #eef2f7;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0;
+        }
+
+        /* ===== 顶部标题 ===== */
+        .app-header {
+            width: 100%;
+            text-align: center;
+            padding: 18px 16px 6px;
+            color: #1e293b;
+        }
+        .app-header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        .app-header p {
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 4px;
+        }
+
+        /* ===== 标签栏 ===== */
+        .tabs {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px 12px 0;
+            max-width: 520px;
+            width: 100%;
+            margin: 0 auto;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 12px 6px;
+            border: none;
+            background: transparent;
+            color: #64748b;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 12px 12px 0 0;
+            border-bottom: 3px solid transparent;
+            transition: all 0.18s;
+            -webkit-tap-highlight-color: transparent;
+            white-space: nowrap;
+        }
+        .tab-btn.active {
+            color: #2563eb;
+            border-bottom-color: #2563eb;
+            background: #fff;
+        }
+        .tab-btn:not(.active):active { background: rgba(0,0,0,0.04); }
+
+        /* ===== 面板容器 ===== */
+        .panels-wrap {
+            width: 100%;
+            max-width: 520px;
+            padding: 0 12px 30px;
+        }
+        .panel {
+            display: none;
+            background: #fff;
+            border-radius: 18px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.07);
+            padding: 22px 18px;
+        }
+        .panel.active { display: block; animation: fadeIn 0.25s ease; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .panel h2 {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1a202c;
+            text-align: center;
+            margin-bottom: 6px;
+        }
+        .panel .subtitle {
+            text-align: center;
+            font-size: 13px;
+            color: #718096;
+            margin-bottom: 22px;
+        }
+
+        /* ===== 公共输入样式（三个面板复用） ===== */
+        .fg { margin-bottom: 18px; }
+        .fg label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: #334155;
+            margin-bottom: 6px;
+        }
+        .fg input, .fg select {
+            width: 100%;
+            padding: 13px 14px;
+            font-size: 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            background: #f8fafc;
+            -webkit-appearance: none;
+            appearance: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+            outline: none;
+        }
+        .fg select { appearance: auto; -webkit-appearance: auto; }
+        .fg input:focus, .fg select:focus {
+            border-color: #3b82f6;
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(59,130,246,0.1);
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 15px;
+            font-size: 17px;
+            font-weight: 600;
+            color: #fff;
+            background: #3b82f6;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: background 0.15s, transform 0.1s;
+            margin-top: 6px;
+        }
+        .btn-primary:active { background: #2563eb; transform: scale(0.98); }
+
+        .btn-secondary {
+            width: 100%;
+            padding: 13px;
+            font-size: 15px;
+            font-weight: 500;
+            color: #64748b;
+            background: #fff;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 14px;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.15s;
+        }
+        .btn-secondary:active { background: #f1f5f9; }
+
+        .result-box {
+            margin-top: 20px;
+            padding: 18px;
+            background: #f1f5f9;
+            border-radius: 14px;
+            text-align: center;
+            font-size: 15px;
+            color: #0f172a;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+        .result-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #0f172a;
+            margin: 6px 0;
+        }
+        .result-note { font-size: 13px; color: #475569; margin-top: 4px; }
+        .warning { color: #b45309; }
+        .formula-text {
+            text-align: center;
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 18px;
+            background: #f8fafc;
+            padding: 10px 12px;
+            border-radius: 10px;
+            word-break: break-all;
+        }
+
+        /* ===== 果园面板的分段卡片 ===== */
+        .section {
+            background: #f7fafc;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+            border: 1px solid #e2e8f0;
+        }
+        .section-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .input-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 8px;
+        }
+        .input-row:last-child { margin-bottom: 0; }
+        .input-row .label-wrap {
+            flex: 0 0 auto;
+            min-width: 110px;
+            font-size: 13px;
+            color: #4a5568;
+            white-space: nowrap;
+        }
+        .input-row .label-wrap .unit {
+            font-size: 11px;
+            color: #a0aec0;
+        }
+        .input-row input[type="number"] {
+            flex: 1 1 auto;
+            min-width: 0;
+            padding: 9px 10px;
+            border: 1px solid #cbd5e0;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        .input-row input[type="number"]:focus {
+            border-color: #4299e1;
+            box-shadow: 0 0 0 3px rgba(66,153,225,0.12);
+        }
+        .sub-panel {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 12px;
+        }
+        .sub-panel .sub-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: #4a5568;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #edf2f7;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+        .sub-panel .formula-badge {
+            background: #ebf8ff;
+            color: #2b6cb0;
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 400;
+        }
+        .sub-panel .input-row .label-wrap { min-width: 92px; font-size: 12px; }
+        .sub-panel .input-row input { font-size: 13px; padding: 7px 9px; }
+        .result-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 9px 0;
+            border-top: 1px dashed #e2e8f0;
+            gap: 8px;
+        }
+        .result-row:first-child { border-top: none; }
+        .result-label { font-size: 12px; color: #4a5568; font-weight: 500; }
+        .result-value-sm {
+            font-size: 15px;
+            font-weight: 700;
+            color: #2b6cb0;
+            text-align: right;
+        }
+        .result-value-sm.highlight { color: #c05621; font-size: 16px; }
+        .section .formula-text {
+            font-size: 11px;
+            margin-top: 4px;
+            padding: 4px 0;
+            background: transparent;
+            font-style: italic;
+        }
+        .btn-row { display: flex; gap: 10px; margin-top: 16px; }
+        .btn-row .btn-primary, .btn-row .btn-secondary { margin-top: 0; }
+
+        /* ===== 总酸面板专用 ===== */
+        .fixed-params {
+            background: #f8f9fa;
+            border-radius: 14px;
+            padding: 14px 16px;
+            margin: 14px 0;
+        }
+        .fixed-params .fg { margin-bottom: 12px; }
+        .fixed-params .fg:last-child { margin-bottom: 0; }
+        .input-wrapper {
+            display: flex;
+            align-items: center;
+            border: 1.5px solid #dcdde1;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #fff;
+        }
+        .input-wrapper input {
+            flex: 1;
+            border: none;
+            padding: 12px 14px;
+            font-size: 16px;
+            outline: none;
+            background: transparent;
+        }
+        .input-wrapper .unit {
+            padding: 0 12px 0 5px;
+            color: #95a5a6;
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+        hr.sep {
+            border: none;
+            border-top: 1px solid #ecf0f1;
+            margin: 18px 0 8px;
+        }
+        .history-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 15px;
+            color: #2c3e50;
+            cursor: pointer;
+            user-select: none;
+            padding: 8px 0;
+        }
+        .history-title .label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+        .history-title .arrow { font-size: 0.8rem; transition: transform 0.2s; display: inline-block; }
+        .clear-btn {
+            background: none;
+            border: 1px solid #e74c3c;
+            color: #e74c3c;
+            padding: 4px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+        .history-container { display: none; margin-top: 8px; }
+        .history-list { list-style: none; max-height: 300px; overflow-y: auto; }
+        .history-item {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            font-size: 13px;
+            color: #2c3e50;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .history-item .params { color: #636e72; }
+        .history-item .value {
+            font-weight: bold;
+            color: #e74c3c;
+            font-size: 15px;
+            min-width: 80px;
+            text-align: right;
+        }
+        .history-item .time { width: 100%; font-size: 11px; color: #b2bec3; margin-top: 4px; }
+        .empty-history { text-align: center; color: #b2bec3; font-size: 14px; padding: 15px; }
+
+        /* selector group for 补水 */
+        .selector-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 18px;
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 10px 12px;
+            border: 2px solid #e2e8f0;
+        }
+        .selector-group label { font-size: 14px; font-weight: 500; color: #334155; white-space: nowrap; }
+        .selector-group select,
+        .selector-group input {
+            flex: 1;
+            min-width: 0;
+            width: 100%;
+            font-size: 15px;
+            padding: 9px 10px;
+            border: 2px solid #e2e8f0;
+            border-radius: 9px;
+            background: #fff;
+            appearance: auto;
+            -webkit-appearance: auto;
+            color: #0f172a;
+            font-weight: 500;
+        }
+        .selector-group input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+        }
+        .default-btn {
+            background: #f1f5f9;
+            border: 1.5px solid #cbd5e1;
+            color: #475569;
+            padding: 9px 11px;
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .default-btn:active { background: #e2e8f0; }
+        .default-btn .star-icon { font-size: 15px; line-height: 1; }
+
+        /* toast */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            color: #fff;
+            padding: 12px 22px;
+            border-radius: 30px;
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            z-index: 100;
+        }
+        .toast.show { opacity: 1; }
+
+        /* ===== 手机适配 ===== */
+        @media (max-width: 420px) {
+            .tabs { padding: 8px 6px 0; gap: 3px; }
+            .tab-btn { font-size: 13px; padding: 10px 4px; }
+            .panel { padding: 18px 12px; border-radius: 14px; }
+            .input-row { flex-wrap: wrap; }
+            .input-row .label-wrap { min-width: auto; width: 100%; margin-bottom: 3px; font-size: 12px; }
+            .input-row input[type="number"] { width: 100%; font-size: 16px; }
+            .sub-panel .input-row .label-wrap { min-width: auto; width: 100%; }
+            .result-row { flex-wrap: wrap; }
+            .result-value-sm { font-size: 14px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-header">
+        <h1>🍇 调配计算工具集</h1>
+        <p>糖度补水 · 补糖补酸 · 总酸含量</p>
+    </div>
+
+    <!-- 标签栏 -->
+    <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="tab-water" role="tab">💧 糖度补水</button>
+        <button class="tab-btn" data-tab="tab-orchard" role="tab">🧪 补糖补酸</button>
+        <button class="tab-btn" data-tab="tab-acid" role="tab">🍋 总酸计算</button>
+    </div>
+
+    <div class="panels-wrap">
+
+        <!-- ========== 面板1：糖度补水 ========== -->
+        <div class="panel active" id="tab-water" role="tabpanel">
+            <h2>🍬 糖度补水计算</h2>
+            <p class="subtitle" id="bs_targetDisplay">目标糖度（手动输入）</p>
+
+            <div class="selector-group">
+                <label for="bs_targetBrix">目标</label>
+                <input type="number" id="bs_targetBrix" step="any" inputmode="decimal"
+                       placeholder="输入目标糖度" value="6.405">
+                <button class="default-btn" id="bs_setDefaultBtn">
+                    <span class="star-icon">⭐</span> 默认
+                </button>
+            </div>
+
+            <div class="fg">
+                <label for="bs_v1">实测糖度 v₁</label>
+                <input type="number" id="bs_v1" placeholder="输入糖度" step="any" inputmode="decimal">
+            </div>
+            <div class="fg">
+                <label for="bs_m">液位 / 液体量 m（ml）</label>
+                <input type="number" id="bs_m" placeholder="输入液位" step="any" inputmode="decimal">
+            </div>
+
+            <button class="btn-primary" id="bs_calcBtn">计算补水量</button>
+            <div class="result-box" id="bs_resultBox">
+                <span style="color:#94a3b8;">输入数值后点击计算</span>
+            </div>
+            <button class="btn-secondary" id="bs_resetBtn">清空</button>
+            <div class="formula-text" id="bs_formulaDisplay">
+                公式：补水量 = ((v₁ − 目标糖度) / 目标糖度) × m
+            </div>
+        </div>
+
+        <!-- ========== 面板2：补糖补酸 ========== -->
+        <div class="panel" id="tab-orchard" role="tabpanel">
+            <h2>🍇 补糖补酸计算器</h2>
+            <p class="subtitle">输入测量参数，自动计算补水与补酸量</p>
+
+            <!-- 补水计算 -->
+            <div class="section">
+                <div class="section-title">💧 补水计算</div>
+                <div class="input-row">
+                    <span class="label-wrap">实测糖度 v₁ <span class="unit">(%)</span></span>
+                    <input type="number" id="oc_v1" placeholder="例如 22" step="any">
+                </div>
+                <div class="input-row">
+                    <span class="label-wrap">糖中线 v₂ <span class="unit">(%)</span></span>
+                    <input type="number" id="oc_v2" placeholder="例如 18" step="any">
+                </div>
+                <div class="input-row">
+                    <span class="label-wrap">液位 m <span class="unit">(L)</span></span>
+                    <input type="number" id="oc_m" placeholder="例如 100" step="any">
+                </div>
+                <div class="result-row">
+                    <span class="result-label">💧 加水量</span>
+                    <span class="result-value-sm highlight" id="oc_result-water">—</span>
+                </div>
+                <div class="formula-text">公式：((v₁ − v₂) / v₂) × m</div>
+            </div>
+
+            <!-- 补酸计算 -->
+            <div class="section">
+                <div class="section-title">🧪 补酸计算</div>
+                <div class="sub-panel">
+                    <div class="sub-title">
+                        🧪 实测酸度（滴定法）
+                        <span class="formula-badge">总酸 = (V₁ − 空白) × C × F / m</span>
+                    </div>
+                    <div class="input-row">
+                        <span class="label-wrap">碱液浓度 C <span class="unit">(mol/L)</span></span>
+                        <input type="number" id="oc_cNaOH" placeholder="例如 0.1042" step="any">
+                    </div>
+                    <div class="input-row">
+                        <span class="label-wrap">换算系数 F</span>
+                        <input type="number" id="oc_factor" placeholder="例如 6.4" step="any">
+                    </div>
+                    <div class="input-row">
+                        <span class="label-wrap">空白体积 <span class="unit">(mL)</span></span>
+                        <input type="number" id="oc_blankVol" placeholder="例如 0.05" step="any">
+                    </div>
+                    <div class="input-row">
+                        <span class="label-wrap">样品质量 m <span class="unit">(g)</span></span>
+                        <input type="number" id="oc_mass" placeholder="输入质量" step="any">
+                    </div>
+                    <div class="input-row">
+                        <span class="label-wrap">消耗 V₁ <span class="unit">(mL)</span></span>
+                        <input type="number" id="oc_V1" placeholder="输入体积" step="any">
+                    </div>
+                </div>
+                <div class="result-row">
+                    <span class="result-label">🧪 实测酸度</span>
+                    <span class="result-value-sm highlight" id="oc_result-acid-measured">—</span>
+                </div>
+                <div class="formula-text">公式：(V₁ − 空白) × C × F / m</div>
+
+                <div class="input-row" style="margin-top:10px;">
+                    <span class="label-wrap">酸度中线 <span class="unit">(g/L)</span></span>
+                    <input type="number" id="oc_acid-midline" placeholder="例如 6.0" step="any">
+                </div>
+                <div class="result-row">
+                    <span class="result-label">💧 加完水的液位（自动）</span>
+                    <span class="result-value-sm" id="oc_result-tonnage-after">—</span>
+                </div>
+                <div class="formula-text">加完水的液位 = 液位 m + 加水量</div>
+                <div class="result-row">
+                    <span class="result-label">🧪 补水后的酸（预算）</span>
+                    <span class="result-value-sm" id="oc_result-acid-after">—</span>
+                </div>
+                <div class="formula-text">公式：(实测酸度 × 液位 m) / 加完水的液位</div>
+                <div class="result-row">
+                    <span class="result-label">🧪 补酸量</span>
+                    <span class="result-value-sm highlight" id="oc_result-acid-add">—</span>
+                </div>
+                <div class="formula-text">公式：(酸度中线 − 补水后的酸) × 加完水的液位 × 10 ÷ 1000</div>
+            </div>
+
+            <div class="btn-row">
+                <button class="btn-primary" id="oc_btn-calc">🔄 全部计算</button>
+                <button class="btn-secondary" id="oc_btn-reset">↺ 清空</button>
+            </div>
+            <p class="subtitle" style="margin-top:14px; font-size:11px; color:#a0aec0; line-height:1.6;">
+                ⚠ 补糖量 = 加水量（若糖度高于中线则加水稀释）<br>
+                实测酸度由滴定公式自动计算，无需手动输入
+            </p>
+        </div>
+
+        <!-- ========== 面板3：总酸计算 ========== -->
+        <div class="panel" id="tab-acid" role="tabpanel">
+            <h2>🍋 总酸含量计算器</h2>
+            <div class="formula-text" style="margin-bottom:4px;">
+                公式：总酸 = (V₁ - 空白) × C × F / m
+            </div>
+
+            <div class="fixed-params">
+                <div class="fg">
+                    <label>碱液浓度 C (mol/L)</label>
+                    <div class="input-wrapper">
+                        <input type="number" id="ta_cNaOH" step="any" placeholder="例如 0.1042">
+                        <span class="unit">mol/L</span>
+                    </div>
+                </div>
+                <div class="fg">
+                    <label>换算系数 F</label>
+                    <div class="input-wrapper">
+                        <input type="number" id="ta_factor" step="any" placeholder="例如 6.4">
+                        <span class="unit"></span>
+                    </div>
+                </div>
+                <div class="fg">
+                    <label>空白体积 (mL)</label>
+                    <div class="input-wrapper">
+                        <input type="number" id="ta_blank" step="any" placeholder="例如 0.05">
+                        <span class="unit">mL</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="fg">
+                <label>样品质量 m</label>
+                <div class="input-wrapper">
+                    <input type="number" id="ta_mass" placeholder="输入质量" step="any">
+                    <span class="unit">g</span>
+                </div>
+            </div>
+            <div class="fg">
+                <label>消耗氢氧化钠体积 V₁</label>
+                <div class="input-wrapper">
+                    <input type="number" id="ta_V1" placeholder="输入体积" step="any">
+                    <span class="unit">mL</span>
+                </div>
+            </div>
+
+            <button class="btn-primary" id="ta_calcBtn">开始计算</button>
+
+            <div class="result-box" id="ta_resultBox" style="display:none;">
+                <span>总酸含量 =</span>
+                <div class="result-value" id="ta_resultValue" style="color:#e74c3c;"></div>
+                <span class="result-note">(单位与系数对应)</span>
+            </div>
+
+            <hr class="sep">
+            <div class="history-title" id="ta_historyToggle">
+                <span class="label">
+                    <span>📋 最近计算记录（最多10条）</span>
+                    <span class="arrow" id="ta_toggleArrow">▼</span>
+                </span>
+                <button class="clear-btn" id="ta_clearHistoryBtn">清空记录</button>
+            </div>
+            <div class="history-container" id="ta_historyContainer"></div>
+        </div>
+
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+    /* =========================================================
+       全局：标签页切换 + toast
+    ========================================================= */
+    (function(){
+        const btns = document.querySelectorAll('.tab-btn');
+        const panels = document.querySelectorAll('.panel');
+        btns.forEach(b => {
+            b.addEventListener('click', () => {
+                btns.forEach(x => x.classList.remove('active'));
+                panels.forEach(x => x.classList.remove('active'));
+                b.classList.add('active');
+                const panel = document.getElementById(b.dataset.tab);
+                if (panel) panel.classList.add('active');
+                // 滚动到顶部，避免切换后停在底部
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+        });
+    })();
+
+    const toastEl = document.getElementById('toast');
+    function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        setTimeout(() => toastEl.classList.remove('show'), 1800);
+    }
+
+    /* =========================================================
+       面板1：糖度补水
+    ========================================================= */
+    (function(){
+        const targetInput = document.getElementById('bs_targetBrix');
+        const targetDisplay = document.getElementById('bs_targetDisplay');
+        const formulaDisplay = document.getElementById('bs_formulaDisplay');
+        const setDefaultBtn = document.getElementById('bs_setDefaultBtn');
+        const DEFAULT_TARGET = '6.405';
+        const DEFAULT_KEY = 'defaultBrix';
+
+        function parseTarget(raw) {
+            const v = parseFloat(raw);
+            return (isNaN(v) || v <= 0) ? null : v;
+        }
+        const savedDefault = localStorage.getItem(DEFAULT_KEY);
+        targetInput.value = parseTarget(savedDefault) !== null ? savedDefault : DEFAULT_TARGET;
+
+        updateTargetInfo();
+        updateDefaultButtonState();
+
+        targetInput.addEventListener('input', () => { updateTargetInfo(); updateDefaultButtonState(); });
+
+        function updateTargetInfo() {
+            const cur = targetInput.value.trim();
+            if (parseTarget(cur) !== null) {
+                targetDisplay.textContent = `目标糖度 ${cur}`;
+                formulaDisplay.textContent = `公式：补水量 = ((v₁ − ${cur}) / ${cur}) × m`;
+            } else {
+                targetDisplay.textContent = '目标糖度（手动输入）';
+                formulaDisplay.textContent = '公式：补水量 = ((v₁ − 目标糖度) / 目标糖度) × m';
+            }
+        }
+        function getDefaultBrix() {
+            const saved = localStorage.getItem(DEFAULT_KEY);
+            return parseTarget(saved) !== null ? saved : DEFAULT_TARGET;
+        }
+        function updateDefaultButtonState() {
+            const cur = parseTarget(targetInput.value), def = parseTarget(getDefaultBrix());
+            if (cur !== null && def !== null && cur === def) {
+                setDefaultBtn.innerHTML = '<span class="star-icon" style="color:#f59e0b;">⭐</span> 默认';
+                setDefaultBtn.style.color = '#334155';
+            } else {
+                setDefaultBtn.innerHTML = '<span class="star-icon" style="color:#9ca3af;">☆</span> 设为默认';
+                setDefaultBtn.style.color = '#64748b';
+            }
+        }
+        setDefaultBtn.addEventListener('click', () => {
+            const curVal = targetInput.value.trim();
+            const cur = parseTarget(curVal), def = parseTarget(getDefaultBrix());
+            if (cur === null) { showToast('请先输入有效的目标糖度'); return; }
+            if (def !== null && cur === def) { showToast('当前已是默认值'); }
+            else { localStorage.setItem(DEFAULT_KEY, curVal); showToast(`已设置 ${curVal} 为默认目标糖度`); updateDefaultButtonState(); }
+        });
+
+        function calc() {
+            const v1 = parseFloat(document.getElementById('bs_v1').value);
+            const m = parseFloat(document.getElementById('bs_m').value);
+            const targetText = targetInput.value.trim();
+            const targetBrix = parseTarget(targetText);
+            const resultBox = document.getElementById('bs_resultBox');
+            if (isNaN(v1) || isNaN(m) || targetBrix === null) { resultBox.innerHTML = '<span style="color:#dc2626;">⚠️ 请正确填写实测糖度、液位和目标糖度</span>'; return; }
+            if (m <= 0) { resultBox.innerHTML = '<span style="color:#dc2626;">⚠️ 液位 m 必须大于 0</span>'; return; }
+            const result = ((v1 - targetBrix) / targetBrix) * m;
+            const f = result.toFixed(2);
+            let html;
+            if (result >= 0) {
+                html = `<div>💧 需要补水量</div>
+                        <div class="result-value">${f} ml</div>
+                        <div class="result-note">（目标 ${targetText}，补水量单位与液位一致）</div>`;
+            } else {
+                html = `<div>⚠️ 计算结果为负</div>
+                        <div class="result-value" style="color:#b45309;">${f} ml</div>
+                        <div class="result-note warning">糖度已低于目标 ${targetText}，无需补水<br>可考虑补糖或减少液体</div>`;
+            }
+            resultBox.innerHTML = html;
+        }
+        function reset() {
+            document.getElementById('bs_v1').value = '';
+            document.getElementById('bs_m').value = '';
+            document.getElementById('bs_resultBox').innerHTML = '<span style="color:#94a3b8;">输入数值后点击计算</span>';
+        }
+        document.getElementById('bs_calcBtn').addEventListener('click', calc);
+        document.getElementById('bs_resetBtn').addEventListener('click', reset);
+        document.getElementById('bs_v1').addEventListener('keypress', e => { if (e.key === 'Enter') document.getElementById('bs_m').focus(); });
+        document.getElementById('bs_m').addEventListener('keypress', e => { if (e.key === 'Enter') calc(); });
+    })();
+
+    /* =========================================================
+       面板2：补糖补酸（果园）
+    ========================================================= */
+    (function(){
+        const $ = id => document.getElementById(id);
+        const $v1 = $('oc_v1'), $v2 = $('oc_v2'), $m = $('oc_m');
+        const $acidMidline = $('oc_acid-midline');
+        const $cNaOH = $('oc_cNaOH'), $factor = $('oc_factor'), $blankVol = $('oc_blankVol');
+        const $mass = $('oc_mass'), $V1 = $('oc_V1');
+        const $resultWater = $('oc_result-water');
+        const $resultAcidMeasured = $('oc_result-acid-measured');
+        const $resultTonnageAfter = $('oc_result-tonnage-after');
+        const $resultAcidAfter = $('oc_result-acid-after');
+        const $resultAcidAdd = $('oc_result-acid-add');
+        const PARAMS_KEY = 'acidTitrationParams';
+
+        function parseVal(el) { const v = parseFloat(el.value); return isNaN(v) ? null : v; }
+        function loadTitrationParams() {
+            const s = localStorage.getItem(PARAMS_KEY);
+            if (s) { try { return JSON.parse(s); } catch(e){ return null; } }
+            return null;
+        }
+        function saveTitrationParams(c,f,blank,v2,acidMid) {
+            localStorage.setItem(PARAMS_KEY, JSON.stringify({c,f,blank,v2,acidMid}));
+        }
+        function initTitrationInputs() {
+            const s = loadTitrationParams();
+            $cNaOH.value = s ? s.c : 0.1042;
+            $factor.value = s ? s.f : 6.4;
+            $blankVol.value = s ? s.blank : 0.05;
+            $v2.value = (s && s.v2) ? s.v2 : '';
+            $acidMidline.value = (s && s.acidMid) ? s.acidMid : '';
+        }
+        function calcAcidFromTitration() {
+            const c = parseVal($cNaOH), f = parseVal($factor), blank = parseVal($blankVol);
+            const V1val = parseVal($V1), massVal = parseVal($mass);
+            if (c===null||f===null||blank===null||V1val===null||massVal===null) return null;
+            if (massVal <= 0) return null;
+            return ((V1val - blank) * c * f) / massVal;
+        }
+        function calculate() {
+            const v1 = parseVal($v1), v2 = parseVal($v2), mVal = parseVal($m);
+            let waterAdded = null;
+            if (v1!==null && v2!==null && mVal!==null && v2!==0) {
+                waterAdded = ((v1 - v2) / v2) * mVal;
+                $resultWater.textContent = waterAdded.toFixed(2) + ' L';
+            } else {
+                $resultWater.textContent = v2 === 0 ? '糖中线不能为0' : '—';
+            }
+            const acidM = calcAcidFromTitration();
+            if (acidM !== null) {
+                $resultAcidMeasured.textContent = acidM.toFixed(4) + ' g/L';
+                saveTitrationParams(parseVal($cNaOH), parseVal($factor), parseVal($blankVol), v2, parseVal($acidMidline));
+            } else { $resultAcidMeasured.textContent = '—'; }
+
+            let tonAft = null;
+            if (mVal!==null && waterAdded!==null) { tonAft = mVal + waterAdded; $resultTonnageAfter.textContent = tonAft.toFixed(2) + ' L'; }
+            else { $resultTonnageAfter.textContent = '—'; }
+
+            let acidAfter = null;
+            if (acidM!==null && mVal!==null && tonAft!==null && tonAft!==0) {
+                acidAfter = (acidM * mVal) / tonAft;
+                $resultAcidAfter.textContent = acidAfter.toFixed(3) + ' g/L';
+            } else { $resultAcidAfter.textContent = tonAft === 0 ? '液位不能为0' : '—'; }
+
+            const acidMid = parseVal($acidMidline);
+            if (acidMid!==null && acidAfter!==null && tonAft!==null) {
+                const acidAdd = (acidMid - acidAfter) * tonAft * 10 / 1000;
+                $resultAcidAdd.textContent = acidAdd.toFixed(3) + ' kg';
+            } else { $resultAcidAdd.textContent = '—'; }
+        }
+        // 实时计算（只绑该面板内 input）
+        ['oc_v1','oc_v2','oc_m','oc_acid-midline','oc_cNaOH','oc_factor','oc_blankVol','oc_mass','oc_V1'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('input', calculate);
+        });
+        $('oc_btn-calc').addEventListener('click', calculate);
+        $('oc_btn-reset').addEventListener('click', () => {
+            ['oc_v1','oc_v2','oc_m','oc_acid-midline','oc_cNaOH','oc_factor','oc_blankVol','oc_mass','oc_V1'].forEach(id => {
+                const el = document.getElementById(id); if (el) el.value = '';
+            });
+            initTitrationInputs();
+            $resultWater.textContent = '—';
+            $resultAcidMeasured.textContent = '—';
+            $resultTonnageAfter.textContent = '—';
+            $resultAcidAfter.textContent = '—';
+            $resultAcidAdd.textContent = '—';
+        });
+        initTitrationInputs();
+    })();
+
+    /* =========================================================
+       面板3：总酸计算
+    ========================================================= */
+    (function(){
+        const $ = id => document.getElementById(id);
+        const HISTORY_KEY = 'totalAcidHistory';
+        const PARAMS_KEY = 'totalAcidParams';
+        const MAX_HISTORY = 10;
+
+        function loadParams() {
+            const s = localStorage.getItem(PARAMS_KEY);
+            if (s) { try { return JSON.parse(s); } catch(e){ return null; } }
+            return null;
+        }
+        function saveParams(c,f,blank) { localStorage.setItem(PARAMS_KEY, JSON.stringify({c,f,blank})); }
+        function initParamInputs() {
+            const s = loadParams();
+            $('ta_cNaOH').value = s ? s.c : 0.1042;
+            $('ta_factor').value = s ? s.f : 6.4;
+            $('ta_blank').value = s ? s.blank : 0.05;
+        }
+        function toggleHistory() {
+            const c = $('ta_historyContainer'), a = $('ta_toggleArrow');
+            if (c.style.display === 'none' || c.style.display === '') { c.style.display = 'block'; a.textContent = '▲'; }
+            else { c.style.display = 'none'; a.textContent = '▼'; }
+        }
+        function loadHistory() { const s = localStorage.getItem(HISTORY_KEY); return s ? JSON.parse(s) : []; }
+        function saveHistory(h) { localStorage.setItem(HISTORY_KEY, JSON.stringify(h)); }
+        function addHistoryRecord(r) {
+            const h = loadHistory();
+            h.unshift(r);
+            if (h.length > MAX_HISTORY) h.length = MAX_HISTORY;
+            saveHistory(h);
+            renderHistory();
+        }
+        function clearHistory() {
+            if (confirm('确定清空所有历史记录吗？')) { localStorage.removeItem(HISTORY_KEY); renderHistory(); }
+        }
+        function formatTime(iso) {
+            const d = new Date(iso);
+            const mm = (d.getMonth()+1).toString().padStart(2,'0');
+            const dd = d.getDate().toString().padStart(2,'0');
+            const hh = d.getHours().toString().padStart(2,'0');
+            const mi = d.getMinutes().toString().padStart(2,'0');
+            return `${mm}-${dd} ${hh}:${mi}`;
+        }
+        function renderHistory() {
+            const h = loadHistory();
+            const c = $('ta_historyContainer');
+            if (h.length === 0) { c.innerHTML = '<div class="empty-history">暂无历史记录</div>'; return; }
+            let html = '<ul class="history-list">';
+            h.forEach(item => {
+                html += `<li class="history-item">
+                    <div class="params">V₁=${item.V1}mL, m=${item.m}g<br><span style="font-size:0.8rem;">C=${item.C}, F=${item.F}, 空白=${item.blank}</span></div>
+                    <div class="value">${item.result}</div>
+                    <div class="time">${formatTime(item.time)}</div>
+                </li>`;
+            });
+            html += '</ul>';
+            c.innerHTML = html;
+        }
+        function calculate() {
+            const c = parseFloat($('ta_cNaOH').value);
+            const f = parseFloat($('ta_factor').value);
+            const blank = parseFloat($('ta_blank').value);
+            const V1 = parseFloat($('ta_V1').value);
+            const m = parseFloat($('ta_mass').value);
+            const resultBox = $('ta_resultBox'), resultValue = $('ta_resultValue');
+            if (isNaN(c)||isNaN(f)||isNaN(blank)||isNaN(V1)||isNaN(m)) {
+                alert('请填写所有输入框中的数字');
+                resultBox.style.display = 'none';
+                return;
+            }
+            if (m <= 0) { alert('样品质量 m 必须大于 0'); resultBox.style.display = 'none'; return; }
+            const acid = ((V1 - blank) * c * f) / m;
+            const acidStr = acid.toFixed(4);
+            resultValue.textContent = acidStr;
+            resultBox.style.display = 'flex';
+            saveParams(c, f, blank);
+            addHistoryRecord({ time: new Date().toISOString(), C:c, F:f, blank, V1, m, result: acidStr });
+        }
+        $('ta_calcBtn').addEventListener('click', calculate);
+        $('ta_historyToggle').addEventListener('click', toggleHistory);
+        $('ta_clearHistoryBtn').addEventListener('click', e => { e.stopPropagation(); clearHistory(); });
+        $('ta_historyContainer').addEventListener('keypress', e => {});
+        document.addEventListener('keypress', e => {
+            if (e.key === 'Enter' && document.getElementById('tab-acid').classList.contains('active')) {
+                e.preventDefault(); calculate();
+            }
+        });
+        initParamInputs();
+        renderHistory();
+    })();
+    </script>
+</body>
+</html>
